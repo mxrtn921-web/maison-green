@@ -4,7 +4,7 @@ import { hoursSummary } from '../../services/delivery.js';
 import { getSetting } from '../../db.js';
 import { shopInfo } from '../../lib/shop.js';
 
-export function shopLayout(ctx, { title, description, body, active = '', state = null, robots = '', hideCartBar = false }) {
+export function shopLayout(ctx, { title, description, body, active = '', state = null, robots = '', hideCartBar = false, ageGate = false }) {
   const user = ctx.user;
   const accountHref = !user ? '/connexion' : user.role === 'admin' ? '/admin' : user.role === 'driver' ? '/livreur' : '/compte';
   const accountLabel = !user ? 'Se connecter' : user.role === 'admin' ? 'Administration' : user.role === 'driver' ? 'Espace livreur' : 'Mon compte';
@@ -34,7 +34,7 @@ ${strip}
   </div>
 </header>
 ${flashBox(ctx.flash)}
-<main id="contenu">${body}</main>
+<main id="contenu"${ageGate ? raw(' data-age-gate') : ''}>${body}</main>
 <footer class="site-footer">
   <div class="wrap">
     <div class="sg-foot-top">
@@ -87,6 +87,7 @@ ${hideCartBar ? '' : html`<div class="cart-bar" data-cart-bar><button type="butt
 </aside>`;
   const head = html`<link rel="preload" href="/fonts/Anton-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/street.css?v=${ASSET_V}">
-<script src="/js/street.js?v=${ASSET_V}" defer></script>`;
+<script src="/js/street.js?v=${ASSET_V}" defer></script>
+<script src="/js/age-gate.js?v=${ASSET_V}" defer></script>`;
   return doc({ title, description, body: bodyHtml, robots, bodyClass: 'street', head });
 }

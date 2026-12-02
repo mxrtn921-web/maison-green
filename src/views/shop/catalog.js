@@ -45,7 +45,7 @@ export function catalogPage(ctx, { categories, products, q, category, state, cur
   </div>
 </div>
 <div class="wrap" style="padding-bottom:72px" data-results>${results}</div>`;
-  return shopLayout(ctx, { title: current ? current.name : 'Boutique', body, state, active: 'shop' });
+  return shopLayout(ctx, { title: current ? current.name : 'Boutique', body, state, active: 'shop', ageGate: Boolean(current?.age_restricted || parent?.age_restricted) });
 }
 
 export function productPage(ctx, { product: p, related, state, variants = [] }) {
@@ -84,7 +84,7 @@ export function productPage(ctx, { product: p, related, state, variants = [] }) 
   </div>
   ${related.length ? html`<section class="section" style="padding-top:0"><div class="section-head"><h2 class="h2">Dans le même rayon</h2></div><div class="product-grid">${related.map(productCard)}</div></section>` : ''}
 </div>`;
-  return shopLayout(ctx, { title, description: `${title} — ${multi ? variants.map(variantLabel).join(', ') : p.unit}. ${p.description}`.slice(0, 160), body, state, active: 'shop' });
+  return shopLayout(ctx, { title, description: `${title} — ${multi ? variants.map(variantLabel).join(', ') : p.unit}. ${p.description}`.slice(0, 160), body, state, active: 'shop', ageGate: Boolean(p.age_restricted) });
 }
 
 export { raw };
