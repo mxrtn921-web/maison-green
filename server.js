@@ -1,13 +1,14 @@
 // Maison Green — serveur HTTP (Node.js ≥ 22.13, sans dépendance externe).
 import http from 'node:http';
 import path from 'node:path';
-import { config, ROOT, stripeEnabled, mollieEnabled } from './src/config.js';
+import { config, ROOT, stripeEnabled, mollieEnabled, stancerEnabled } from './src/config.js';
 import { track } from './src/services/analytics.js';
 import { run, one } from './src/db.js';
 import { match } from './src/router.js';
 import { readBody, serveStatic, sendJson, sendHtml, redirect, takeFlash, HttpError, clientIp } from './src/lib/http.js';
 import { currentUser } from './src/auth.js';
 import { expireUnpaidOrders } from './src/services/orders.js';
+import { sweepStancerPayments } from './src/services/payments.js';
 import { errorPage } from './src/views/shop/account.js';
 import './src/routes/shop.js';
 import './src/routes/account.js';
@@ -35,7 +36,7 @@ if (!config.isProd) {
 }
 
 const SECURITY_HEADERS = {
-  'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://checkout.stripe.com https://www.mollie.com https://*.mollie.com",
+  'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://checkout.stripe.com https://www.mollie.com https://*.mollie.com https://*.stancer.com",
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
@@ -92,11 +93,13 @@ const server = http.createServer(async (req, res) => {
 });
 
 // Tâches de fond : commandes carte non payées, sessions expirées.
+// Stancer n'envoie pas de notification : on relit les paiements en attente toutes les minutes.
+setInterval(() => { sweepStancerPayments().catch((e) => console.error(e)); }, 60e3).unref?.();
 setInterval(() => {
   try { expireUnpaidOrders(45); run("DELETE FROM sessions WHERE expires_at < strftime('%Y-%m-%dT%H:%M:%fZ','now')"); } catch (e) { console.error(e); }
 }, 5 * 60e3).unref();
 
 server.listen(config.port, () => {
   console.log(`\n  Maison Green est en ligne → ${config.baseUrl}`);
-  console.log(`  Paiement carte : ${mollieEnabled() ? 'Mollie' : stripeEnabled() ? 'Stripe' : 'mode démo (ajoutez MOLLIE_API_KEY)'}\n`);
+  console.log(`  Paiement carte : ${stancerEnabled() ? 'Stancer' : mollieEnabled() ? 'Mollie' : stripeEnabled() ? 'Stripe' : 'mode démo (ajoutez MOLLIE_API_KEY)'}\n`);
 });

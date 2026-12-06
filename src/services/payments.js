@@ -2,7 +2,7 @@
 // Aucune donnée de carte ne transite par notre serveur : le client paie sur la page hébergée par Stripe.
 // Sans STRIPE_SECRET_KEY, un « mode démo » clairement signalé simule le paiement.
 import crypto from 'node:crypto';
-import { config, stripeEnabled, mollieEnabled } from '../config.js';
+import { config, stripeEnabled, mollieEnabled, stancerEnabled } from '../config.js';
 import { one, all, run, nowIso } from '../db.js';
 import { HttpError } from '../lib/http.js';
 import { money } from '../lib/html.js';
@@ -72,9 +72,64 @@ export async function syncMolliePayment(paymentId) {
 
 /** Retour du client après la page de paiement Mollie. */
 export async function confirmMollieReturn(order) {
-  const pay = one("SELECT * FROM payments WHERE order_id = ? AND provider = 'mollie' ORDER BY id DESC", order.id);
-  if (pay && mollieEnabled()) await syncMolliePayment(pay.checkout_session_id).catch(() => null);
+  const pay = one("SELECT * FROM payments WHERE order_id = ? AND provider IN ('mollie','stancer') ORDER BY id DESC", order.id);
+  if (pay?.provider === 'stancer' && stancerEnabled()) await syncStancerPayment(pay.checkout_session_id).catch(() => null);
+  if (pay?.provider === 'mollie' && config.mollie.apiKey) await syncMolliePayment(pay.checkout_session_id).catch(() => null);
   return getOrder(order.id);
+}
+
+// ——— Stancer (API REST, sans SDK) : page de paiement hébergée « payment intent » ——————————————
+export async function stancer(method, path, body = null) {
+  const headers = { Authorization: `Basic ${Buffer.from(`${config.stancer.secretKey}:`).toString('base64')}` };
+  if (body) headers['Content-Type'] = 'application/json';
+  const res = await fetch(`https://api.stancer.com${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  const text = await res.text();
+  let data = {}; try { data = text ? JSON.parse(text) : {}; } catch { /* réponse vide */ }
+  if (!res.ok) throw new HttpError(502, data?.error?.message?.error || data?.error?.message || `Erreur Stancer (${res.status})`);
+  return data;
+}
+
+async function startStancer(order) {
+  const intent = await stancer('POST', '/v2/payment_intents/', {
+    amount: order.total_cents, currency: 'eur', methods_allowed: ['card'],
+    description: `Maison Green ${order.number}`.slice(0, 64),
+    order_id: String(order.number).slice(0, 36),
+    return_url: `${config.baseUrl}/commande/retour-paiement/${order.tracking_token}`,
+  });
+  if (!intent.url) throw new HttpError(502, 'Stancer : page de paiement indisponible');
+  run("INSERT INTO payments (order_id, provider, status, amount_cents, checkout_session_id) VALUES (?, 'stancer', 'pending', ?, ?)", order.id, order.total_cents, intent.id);
+  return intent.url;
+}
+
+/** Relit l'état d'un paiement Stancer et met la commande à jour (retour client ou vérification périodique). */
+export async function syncStancerPayment(intentId) {
+  const id = String(intentId || '').slice(0, 64);
+  const pay = one("SELECT * FROM payments WHERE provider = 'stancer' AND checkout_session_id = ?", id);
+  if (!pay) return null;
+  const pi = await stancer('GET', `/v2/payment_intents/${encodeURIComponent(id)}`);
+  if (['captured', 'authorized'].includes(pi.status)) {
+    // Identifiant du paiement carte (paym_…), nécessaire pour rembourser.
+    let paymentId = null;
+    try {
+      const list = await stancer('GET', `/v2/payment_intents/${encodeURIComponent(id)}/payments`);
+      const key = Object.keys(list).find((k) => Array.isArray(list[k]));
+      const ok = (key ? list[key] : []).find((p) => !['failed', 'refused', 'canceled', 'expired'].includes(p.status));
+      paymentId = ok?.id || null;
+    } catch { /* le remboursement restera possible depuis le tableau de bord Stancer */ }
+    markPaid(pay.order_id, { provider: 'stancer', sessionId: id, paymentIntent: paymentId });
+  } else if (['canceled', 'unpaid'].includes(pi.status) && one('SELECT id FROM payments WHERE order_id = ? ORDER BY id DESC', pay.order_id)?.id === pay.id) {
+    markPaymentFailed(pay.order_id, pi.status === 'canceled' ? 'Paiement annulé' : 'Paiement refusé par la banque');
+  }
+  return getOrder(pay.order_id);
+}
+
+/** Vérifie les paiements Stancer encore en attente (client qui a payé puis fermé la page avant le retour). */
+export async function sweepStancerPayments() {
+  if (!stancerEnabled()) return;
+  const since = new Date(Date.now() - 45 * 60e3).toISOString();
+  for (const p of all("SELECT checkout_session_id FROM payments WHERE provider = 'stancer' AND status = 'pending' AND created_at > ?", since)) {
+    await syncStancerPayment(p.checkout_session_id).catch((e) => console.error('Stancer :', e.message));
+  }
 }
 
 async function ensureCustomer(user) {
@@ -87,6 +142,7 @@ async function ensureCustomer(user) {
 
 /** Démarre le paiement d'une commande et renvoie l'URL vers laquelle rediriger le client. */
 export async function startCheckout(order, user) {
+  if (stancerEnabled()) return startStancer(order);
   if (mollieEnabled()) return startMollie(order);
   if (!stripeEnabled()) {
     run("INSERT INTO payments (order_id, provider, status, amount_cents) VALUES (?, 'demo', 'pending', ?)", order.id, order.total_cents);
@@ -175,7 +231,7 @@ function applyRefund(orderId, refundedTotal, actor, addNote = true) {
 /** Rembourse tout ou partie d'une commande payée par carte. amountCents = null → reste à rembourser. */
 export async function refundPayment(orderId, amountCents, actor) {
   const o = getOrder(orderId);
-  const pay = one("SELECT * FROM payments WHERE order_id = ? AND provider IN ('stripe','mollie','demo') AND status IN ('paid','partially_refunded') ORDER BY id DESC", orderId);
+  const pay = one("SELECT * FROM payments WHERE order_id = ? AND provider IN ('stripe','mollie','stancer','demo') AND status IN ('paid','partially_refunded') ORDER BY id DESC", orderId);
   if (!o || !pay) throw new HttpError(409, 'Aucun paiement par carte à rembourser sur cette commande.');
   const remaining = o.total_cents - pay.refunded_cents;
   const amount = amountCents == null ? remaining : amountCents;
@@ -183,6 +239,10 @@ export async function refundPayment(orderId, amountCents, actor) {
   if (pay.provider === 'stripe') {
     if (!pay.payment_intent_id) throw new HttpError(409, 'Paiement Stripe incomplet : impossible de rembourser automatiquement.');
     await stripe('POST', '/refunds', { payment_intent: pay.payment_intent_id, amount, metadata: { order_id: orderId } }, `refund-${orderId}-${pay.refunded_cents}-${amount}`);
+  }
+  if (pay.provider === 'stancer') {
+    if (!pay.payment_intent_id) throw new HttpError(409, 'Paiement Stancer incomplet : remboursez depuis le tableau de bord Stancer.');
+    await stancer('POST', '/v1/refunds/', { payment: pay.payment_intent_id, amount });
   }
   if (pay.provider === 'mollie') {
     await mollie('POST', `/payments/${encodeURIComponent(pay.checkout_session_id)}/refunds`, { amount: euros(amount), description: `Remboursement ${o.number}` }, `refund-${orderId}-${pay.refunded_cents}-${amount}`);

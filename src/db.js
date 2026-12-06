@@ -20,14 +20,14 @@ for (const [table, col, def] of [['push_subscriptions', 'p256dh', "TEXT NOT NULL
   ['users', 'welcome_delivery_order_id', 'INTEGER'], ['categories', 'parent_id', 'INTEGER'], ['products', 'stars', 'INTEGER NOT NULL DEFAULT 0'], ['categories', 'instore_only', 'INTEGER NOT NULL DEFAULT 0']]) {
   if (!hasColumn(table, col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
 }
-// Paiements Mollie : la contrainte CHECK de « payments.provider » est élargie (SQLite impose de recréer la table).
+// Paiements Mollie / Stancer : la contrainte CHECK de « payments.provider » est élargie (SQLite impose de recréer la table).
 {
   const def = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'payments'").get()?.sql || '';
-  if (def && !def.includes("'mollie'")) {
+  if (def && !def.includes("'stancer'")) {
     db.exec('PRAGMA foreign_keys = OFF');
     try {
       db.exec('BEGIN');
-      db.exec(`${def.replace(/CREATE TABLE (IF NOT EXISTS )?"?payments"?/, 'CREATE TABLE payments_new').replace("IN ('stripe','demo','cash')", "IN ('stripe','mollie','demo','cash')")};
+      db.exec(`${def.replace(/CREATE TABLE (IF NOT EXISTS )?"?payments"?/, 'CREATE TABLE payments_new').replace(/IN \('stripe',('mollie',)?'demo','cash'\)/, "IN ('stripe','mollie','stancer','demo','cash')")};
         INSERT INTO payments_new SELECT * FROM payments; DROP TABLE payments; ALTER TABLE payments_new RENAME TO payments;
         CREATE INDEX IF NOT EXISTS idx_payments_order ON payments(order_id);`);
       db.exec('COMMIT');

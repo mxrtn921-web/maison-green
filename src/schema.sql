@@ -201,7 +201,7 @@ CREATE INDEX IF NOT EXISTS idx_events_order ON order_events(order_id);
 CREATE TABLE IF NOT EXISTS payments (
   id                 INTEGER PRIMARY KEY AUTOINCREMENT,
   order_id           INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
-  provider           TEXT NOT NULL CHECK (provider IN ('stripe','mollie','demo','cash')),
+  provider           TEXT NOT NULL CHECK (provider IN ('stripe','mollie','stancer','demo','cash')),
   status             TEXT NOT NULL,
   amount_cents       INTEGER NOT NULL,
   refunded_cents     INTEGER NOT NULL DEFAULT 0,
