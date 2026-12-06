@@ -107,7 +107,7 @@ export async function syncStancerPayment(intentId) {
   const pay = one("SELECT * FROM payments WHERE provider = 'stancer' AND checkout_session_id = ?", id);
   if (!pay) return null;
   const pi = await stancer('GET', `/v2/payment_intents/${encodeURIComponent(id)}`);
-  if (['captured', 'authorized'].includes(pi.status)) {
+  if (['authorized', 'to_capture', 'capture_sent', 'captured'].includes(pi.status)) {
     // Identifiant du paiement carte (paym_…), nécessaire pour rembourser.
     let paymentId = null;
     try {
