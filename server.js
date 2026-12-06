@@ -1,7 +1,7 @@
 // Maison Green — serveur HTTP (Node.js ≥ 22.13, sans dépendance externe).
 import http from 'node:http';
 import path from 'node:path';
-import { config, ROOT, stripeEnabled } from './src/config.js';
+import { config, ROOT, stripeEnabled, mollieEnabled } from './src/config.js';
 import { track } from './src/services/analytics.js';
 import { run, one } from './src/db.js';
 import { match } from './src/router.js';
@@ -35,7 +35,7 @@ if (!config.isProd) {
 }
 
 const SECURITY_HEADERS = {
-  'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://checkout.stripe.com",
+  'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://checkout.stripe.com https://www.mollie.com https://*.mollie.com",
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
@@ -98,5 +98,5 @@ setInterval(() => {
 
 server.listen(config.port, () => {
   console.log(`\n  Maison Green est en ligne → ${config.baseUrl}`);
-  console.log(`  Paiement carte : ${stripeEnabled() ? 'Stripe' : 'mode démo (ajoutez STRIPE_SECRET_KEY)'}\n`);
+  console.log(`  Paiement carte : ${mollieEnabled() ? 'Mollie' : stripeEnabled() ? 'Stripe' : 'mode démo (ajoutez MOLLIE_API_KEY)'}\n`);
 });

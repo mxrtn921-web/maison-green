@@ -42,6 +42,8 @@ export const config = {
     secretKey: env.STRIPE_SECRET_KEY || '',
     webhookSecret: env.STRIPE_WEBHOOK_SECRET || '',
   },
+  // Mollie : prioritaire sur Stripe dès que MOLLIE_API_KEY est renseignée (live_… ou test_…).
+  mollie: { apiKey: env.MOLLIE_API_KEY || '' },
   email: {
     resendKey: env.RESEND_API_KEY || '',
     from: env.EMAIL_FROM || 'Maison Green <commandes@maisongreen.fr>',
@@ -50,4 +52,7 @@ export const config = {
   uploadsDir: env.UPLOADS_DIR || path.join(ROOT, 'public', 'uploads'),
 };
 
-export const stripeEnabled = () => Boolean(config.stripe.secretKey);
+export const mollieEnabled = () => Boolean(config.mollie.apiKey);
+export const stripeEnabled = () => !mollieEnabled() && Boolean(config.stripe.secretKey);
+/** Un vrai prestataire de paiement est branché (sinon : mode démo). */
+export const paymentsEnabled = () => mollieEnabled() || stripeEnabled();

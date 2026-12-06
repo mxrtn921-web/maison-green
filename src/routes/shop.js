@@ -25,13 +25,13 @@ const topCategories = () => categories({ withCounts: true }).filter((c) => !c.pa
 const hasWelcomeDelivery = (user) => Boolean(user?.role === 'customer' && user.welcome_delivery_eligible && !user.welcome_delivery_order_id);
 import { zones, zoneForPostal, deliveryFee, availableSlots, orderingState, hoursSummary } from '../services/delivery.js';
 import { createOrder, getOrderByToken, orderItems, orderEvents, markPaid, markPaymentFailed } from '../services/orders.js';
-import { startCheckout, confirmCheckoutSession, verifyWebhook, handleWebhookEvent } from '../services/payments.js';
+import { startCheckout, confirmCheckoutSession, verifyWebhook, handleWebhookEvent, syncMolliePayment, confirmMollieReturn } from '../services/payments.js';
 import { homePage } from '../views/shop/home.js';
 import { catalogPage, productPage } from '../views/shop/catalog.js';
 import { checkoutPage, demoPaymentPage } from '../views/shop/checkout.js';
 import { trackPage } from '../views/shop/track.js';
 import { reviewForOrder, saveReview } from '../services/reviews.js';
-import { stripeEnabled, config } from '../config.js';
+import { paymentsEnabled, mollieEnabled, config } from '../config.js';
 import { send } from '../lib/http.js';
 import { money } from '../lib/html.js';
 
@@ -138,6 +138,21 @@ get('/commande/retour', async (ctx) => {
   redirect(ctx.res, `/suivi/${order.tracking_token}?paye=1`);
 });
 
+get('/commande/retour-paiement/:token', async (ctx) => {
+  const o = getOrderByToken(ctx.params.token);
+  if (!o) throw new HttpError(404);
+  const order = await confirmMollieReturn(o);
+  redirect(ctx.res, `/suivi/${order.tracking_token}${order.payment_status === 'paid' ? '?paye=1' : ''}`);
+});
+
+// Mollie envoie seulement l'identifiant du paiement : on relit toujours son état chez Mollie (pas de signature à vérifier).
+post('/api/mollie/webhook', async (ctx) => {
+  if (mollieEnabled() && /^tr_[A-Za-z0-9]+$/.test(String(ctx.body.id || ''))) {
+    try { await syncMolliePayment(ctx.body.id); } catch (e) { console.error('Webhook Mollie :', e.message); ctx.res.writeHead(500); return ctx.res.end(); }
+  }
+  ctx.res.writeHead(200, { 'Content-Type': 'text/plain' }); ctx.res.end('ok');
+});
+
 post('/suivi/:token/payer', async (ctx) => {
   const o = getOrderByToken(ctx.params.token);
   if (!o) throw new HttpError(404);
@@ -154,13 +169,13 @@ post('/suivi/:token/especes', (ctx) => {
 });
 
 get('/paiement-demo/:token', (ctx) => {
-  if (stripeEnabled()) throw new HttpError(404);
+  if (paymentsEnabled()) throw new HttpError(404);
   const o = getOrderByToken(ctx.params.token);
   if (!o || o.status !== 'awaiting_payment') throw new HttpError(404);
   sendHtml(ctx.res, demoPaymentPage(ctx, { order: o }));
 });
 post('/paiement-demo/:token', (ctx) => {
-  if (stripeEnabled()) throw new HttpError(404);
+  if (paymentsEnabled()) throw new HttpError(404);
   const o = getOrderByToken(ctx.params.token);
   if (!o) throw new HttpError(404);
   if (ctx.body.result === 'success') { markPaid(o.id, { provider: 'demo' }); redirect(ctx.res, `/suivi/${o.tracking_token}?paye=1`); }

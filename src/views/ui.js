@@ -119,7 +119,9 @@ function variantCard(p) {
 }
 
 /** Bouton « Ajouter » qui devient un sélecteur de quantité (géré par app.js). */
-export const addControl = (p, big = false) => html`<div class="add" data-add="${p.id}" ${p.age_restricted ? raw('data-adult="1"') : ''} data-max="${Math.min(p.stock, p.max_per_order)}" data-name="${p.name}">
+export const addControl = (p, big = false) => p.instore_only
+  ? html`<div class="add instore"><span class="instore-tag ${big ? 'big' : ''}">${icon('pin')}En boutique uniquement</span></div>`
+  : html`<div class="add" data-add="${p.id}" ${p.age_restricted ? raw('data-adult="1"') : ''} data-max="${Math.min(p.stock, p.max_per_order)}" data-name="${p.name}">
   <button type="button" class="add-btn ${big ? 'btn-lg' : ''}" data-act="add" aria-label="Ajouter ${p.name} au panier">${icon('plus')}<span class="add-label">Ajouter</span></button>
 </div>`;
 

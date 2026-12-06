@@ -297,3 +297,9 @@ html.age-locked, html.age-locked body { overflow: hidden; }
 .age-gate-form .btn { width: 100%; }
 .age-gate-out { display: inline-block; margin-top: 14px; font-size: 11px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; color: var(--forest, #01472e); }
 .age-gate-legal { margin-top: 14px !important; font-size: 11.5px !important; opacity: .75; }
+
+/* Produits vendus au shop uniquement (pas de paiement en ligne) */
+.add.instore{display:flex;align-items:center}
+.instore-tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;line-height:1.2;padding:8px 12px;border-radius:999px;background:rgba(0,0,0,.06);color:inherit;white-space:nowrap}
+.instore-tag svg{width:14px;height:14px;flex:none}
+.instore-tag.big{font-size:15px;padding:12px 18px}

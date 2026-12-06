@@ -115,10 +115,10 @@ export function accountProfilePage(ctx, { errors = {}, cards = [], stripeOn }) {
       <div class="span-2"><button class="btn btn-dark">Enregistrer</button></div>
     </form>
     <h2 class="h3 mt-32" style="margin-bottom:6px">Moyens de paiement</h2>
-    <p class="small muted" style="margin-bottom:12px">Vos cartes sont conservées de façon chiffrée par Stripe, notre prestataire certifié PCI-DSS. Maison Green n'a jamais accès à vos numéros de carte.</p>
+    <p class="small muted" style="margin-bottom:12px">Vos cartes sont conservées de façon chiffrée par notre prestataire de paiement certifié PCI-DSS. Maison Green n'a jamais accès à vos numéros de carte.</p>
     ${cards.length ? html`<div class="list-rows">${cards.map((c) => html`<div class="row-link" style="grid-template-columns:1fr auto"><span class="row-title">${c.brand.toUpperCase()} •••• ${c.last4} <span class="row-meta">exp. ${c.exp}</span></span>
       <form method="post" action="/compte/cartes/${c.id}/supprimer"><button class="btn btn-quiet btn-sm">${icon('trash')} Retirer</button></form></div>`)}</div>`
-      : html`<p class="small muted">${stripeOn ? 'Aucune carte enregistrée. Vous pourrez en enregistrer une lors de votre prochain paiement.' : 'Disponible une fois Stripe configuré.'}</p>`}
+      : html`<p class="small muted">${stripeOn ? 'Aucune carte enregistrée. Vous pourrez en enregistrer une lors de votre prochain paiement.' : 'Vos cartes ne sont pas enregistrées : vous les saisissez à chaque paiement, sur la page sécurisée de notre prestataire.'}</p>`}
     <h2 class="h3 mt-32" style="margin-bottom:14px">Changer de mot de passe</h2>
     <form method="post" action="/compte/mot-de-passe" class="grid-2" novalidate>
       <div class="${f(errors, 'current')}"><label for="current">Mot de passe actuel</label><input class="input" id="current" name="current" type="password" autocomplete="current-password">${fieldErr(errors, 'current')}</div>

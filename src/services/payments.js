@@ -2,7 +2,7 @@
 // Aucune donnée de carte ne transite par notre serveur : le client paie sur la page hébergée par Stripe.
 // Sans STRIPE_SECRET_KEY, un « mode démo » clairement signalé simule le paiement.
 import crypto from 'node:crypto';
-import { config, stripeEnabled } from '../config.js';
+import { config, stripeEnabled, mollieEnabled } from '../config.js';
 import { one, all, run, nowIso } from '../db.js';
 import { HttpError } from '../lib/http.js';
 import { money } from '../lib/html.js';
@@ -29,6 +29,54 @@ export async function stripe(method, path, params = null, idempotencyKey = null)
   return data;
 }
 
+// ——— Mollie (API REST v2, sans SDK) ——————————————————————————————
+export async function mollie(method, path, body = null, idempotencyKey = null) {
+  const headers = { Authorization: `Bearer ${config.mollie.apiKey}` };
+  if (body) headers['Content-Type'] = 'application/json';
+  if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
+  const res = await fetch(`https://api.mollie.com/v2${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new HttpError(502, data?.detail || `Erreur Mollie (${res.status})`);
+  return data;
+}
+const euros = (cents) => ({ currency: 'EUR', value: (cents / 100).toFixed(2) });
+
+async function startMollie(order) {
+  const body = {
+    amount: euros(order.total_cents),
+    description: `Maison Green ${order.number}`,
+    redirectUrl: `${config.baseUrl}/commande/retour-paiement/${order.tracking_token}`,
+    cancelUrl: `${config.baseUrl}/suivi/${order.tracking_token}?paiement=annule`,
+    locale: 'fr_FR',
+    metadata: { order_id: order.id, order_number: order.number },
+  };
+  // Mollie refuse un webhook qui n'est pas joignable depuis Internet (ex. localhost).
+  if (config.baseUrl.startsWith('https://')) body.webhookUrl = `${config.baseUrl}/api/mollie/webhook`;
+  const p = await mollie('POST', '/payments', body, `pay-${order.id}-${Date.now()}`);
+  run("INSERT INTO payments (order_id, provider, status, amount_cents, checkout_session_id) VALUES (?, 'mollie', 'pending', ?, ?)", order.id, order.total_cents, p.id);
+  return p._links.checkout.href;
+}
+
+/** Relit l'état réel d'un paiement chez Mollie (webhook ou retour client) et met la commande à jour. */
+export async function syncMolliePayment(paymentId) {
+  const id = String(paymentId || '').slice(0, 64);
+  const pay = one("SELECT * FROM payments WHERE provider = 'mollie' AND checkout_session_id = ?", id);
+  if (!pay) return null;
+  const p = await mollie('GET', `/payments/${encodeURIComponent(id)}`);
+  if (p.status === 'paid') markPaid(pay.order_id, { provider: 'mollie', sessionId: id, paymentIntent: id });
+  else if (['failed', 'canceled', 'expired'].includes(p.status) && one("SELECT id FROM payments WHERE order_id = ? ORDER BY id DESC", pay.order_id)?.id === pay.id) markPaymentFailed(pay.order_id, { failed: 'Paiement refusé par la banque', canceled: 'Paiement annulé', expired: 'Session de paiement expirée' }[p.status]);
+  const refunded = Math.round(Number(p.amountRefunded?.value || 0) * 100);
+  if (refunded > pay.refunded_cents) applyRefund(pay.order_id, refunded, null, false);
+  return getOrder(pay.order_id);
+}
+
+/** Retour du client après la page de paiement Mollie. */
+export async function confirmMollieReturn(order) {
+  const pay = one("SELECT * FROM payments WHERE order_id = ? AND provider = 'mollie' ORDER BY id DESC", order.id);
+  if (pay && mollieEnabled()) await syncMolliePayment(pay.checkout_session_id).catch(() => null);
+  return getOrder(order.id);
+}
+
 async function ensureCustomer(user) {
   if (!user) return null;
   if (user.stripe_customer_id) return user.stripe_customer_id;
@@ -39,6 +87,7 @@ async function ensureCustomer(user) {
 
 /** Démarre le paiement d'une commande et renvoie l'URL vers laquelle rediriger le client. */
 export async function startCheckout(order, user) {
+  if (mollieEnabled()) return startMollie(order);
   if (!stripeEnabled()) {
     run("INSERT INTO payments (order_id, provider, status, amount_cents) VALUES (?, 'demo', 'pending', ?)", order.id, order.total_cents);
     return `/paiement-demo/${order.tracking_token}`;
@@ -126,7 +175,7 @@ function applyRefund(orderId, refundedTotal, actor, addNote = true) {
 /** Rembourse tout ou partie d'une commande payée par carte. amountCents = null → reste à rembourser. */
 export async function refundPayment(orderId, amountCents, actor) {
   const o = getOrder(orderId);
-  const pay = one("SELECT * FROM payments WHERE order_id = ? AND provider IN ('stripe','demo') AND status IN ('paid','partially_refunded') ORDER BY id DESC", orderId);
+  const pay = one("SELECT * FROM payments WHERE order_id = ? AND provider IN ('stripe','mollie','demo') AND status IN ('paid','partially_refunded') ORDER BY id DESC", orderId);
   if (!o || !pay) throw new HttpError(409, 'Aucun paiement par carte à rembourser sur cette commande.');
   const remaining = o.total_cents - pay.refunded_cents;
   const amount = amountCents == null ? remaining : amountCents;
@@ -134,6 +183,9 @@ export async function refundPayment(orderId, amountCents, actor) {
   if (pay.provider === 'stripe') {
     if (!pay.payment_intent_id) throw new HttpError(409, 'Paiement Stripe incomplet : impossible de rembourser automatiquement.');
     await stripe('POST', '/refunds', { payment_intent: pay.payment_intent_id, amount, metadata: { order_id: orderId } }, `refund-${orderId}-${pay.refunded_cents}-${amount}`);
+  }
+  if (pay.provider === 'mollie') {
+    await mollie('POST', `/payments/${encodeURIComponent(pay.checkout_session_id)}/refunds`, { amount: euros(amount), description: `Remboursement ${o.number}` }, `refund-${orderId}-${pay.refunded_cents}-${amount}`);
   }
   applyRefund(orderId, pay.refunded_cents + amount, actor);
   notify({ audience: 'admin', kind: 'refund', title: `Remboursement ${o.number}`, body: `${money(amount)} remboursés${pay.provider === 'demo' ? ' (mode démo)' : ''}`, orderId, link: `/admin/commandes/${orderId}` });

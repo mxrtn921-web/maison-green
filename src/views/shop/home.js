@@ -111,7 +111,7 @@ export function homePage(ctx, { categories, featured, zones, hours, state, shelf
     <div class="sg-perks sg-reveal">
       <div class="sg-perk"><h3>Choisi au comptoir</h3><p>Pas d’entrepôt : tout vient de nos rayons, des snacks importés aux fleurs de CBD.</p></div>
       <div class="sg-perk"><h3>Livré par l’équipe</h3><p>Nos livreurs connaissent le quartier, les digicodes et le 3e sans ascenseur.</p></div>
-      <div class="sg-perk"><h3>Paiement sécurisé</h3><p>Carte bancaire via Stripe. Pas d’abonnement, pas de frais cachés.</p></div>
+      <div class="sg-perk"><h3>Paiement sécurisé</h3><p>Carte bancaire, sur une page de paiement sécurisée. Pas d’abonnement, pas de frais cachés.</p></div>
       <div class="sg-perk"><h3>Un vrai shop de quartier</h3><p>Un produit manque ? On t’appelle avant de partir. Et on reprend ce qui ne va pas.</p></div>
     </div>
   </div>

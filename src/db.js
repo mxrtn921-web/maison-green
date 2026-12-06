@@ -17,8 +17,22 @@ for (const [table, col, def] of [['push_subscriptions', 'p256dh', "TEXT NOT NULL
   ['categories', 'age_restricted', 'INTEGER NOT NULL DEFAULT 0'], ['categories', 'legal_notice', "TEXT NOT NULL DEFAULT ''"],
   ['orders', 'age_check', 'INTEGER NOT NULL DEFAULT 0'], ['orders', 'tip_cents', 'INTEGER NOT NULL DEFAULT 0'],
   ['orders', 'signup_free_delivery', 'INTEGER NOT NULL DEFAULT 0'], ['users', 'welcome_delivery_eligible', 'INTEGER NOT NULL DEFAULT 0'],
-  ['users', 'welcome_delivery_order_id', 'INTEGER'], ['categories', 'parent_id', 'INTEGER'], ['products', 'stars', 'INTEGER NOT NULL DEFAULT 0']]) {
+  ['users', 'welcome_delivery_order_id', 'INTEGER'], ['categories', 'parent_id', 'INTEGER'], ['products', 'stars', 'INTEGER NOT NULL DEFAULT 0'], ['categories', 'instore_only', 'INTEGER NOT NULL DEFAULT 0']]) {
   if (!hasColumn(table, col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
+}
+// Paiements Mollie : la contrainte CHECK de « payments.provider » est élargie (SQLite impose de recréer la table).
+{
+  const def = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'payments'").get()?.sql || '';
+  if (def && !def.includes("'mollie'")) {
+    db.exec('PRAGMA foreign_keys = OFF');
+    try {
+      db.exec('BEGIN');
+      db.exec(`${def.replace(/CREATE TABLE (IF NOT EXISTS )?"?payments"?/, 'CREATE TABLE payments_new').replace("IN ('stripe','demo','cash')", "IN ('stripe','mollie','demo','cash')")};
+        INSERT INTO payments_new SELECT * FROM payments; DROP TABLE payments; ALTER TABLE payments_new RENAME TO payments;
+        CREATE INDEX IF NOT EXISTS idx_payments_order ON payments(order_id);`);
+      db.exec('COMMIT');
+    } catch (e) { db.exec('ROLLBACK'); throw e; } finally { db.exec('PRAGMA foreign_keys = ON'); }
+  }
 }
 // Plus de minimum de commande : toutes les zones acceptent n'importe quel montant.
 db.exec('UPDATE delivery_zones SET min_order_cents = 0 WHERE min_order_cents != 0');

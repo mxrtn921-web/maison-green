@@ -382,6 +382,7 @@ export function categoriesPage(ctx, { categories, errors = {} }) {
     <select class="select" name="parent_id" aria-label="Rayon parent" title="Rayon parent : la catégorie s'affiche dans ce rayon" style="flex:0 1 180px"><option value="">Rayon principal</option>${categories.filter((k) => k.id !== c.id && !k.parent_id).map((k) => html`<option value="${k.id}" ${sel(k.id, c.parent_id)}>Dans : ${k.name}</option>`)}</select>
     <label class="switch" title="Visible"><input type="checkbox" name="is_active" ${chk(c.is_active)}><span class="small">${c.product_count} produits</span></label>
     <label class="switch" title="Réservé aux 18 ans et plus"><input type="checkbox" name="age_restricted" ${chk(c.age_restricted)}><span class="small">18+</span></label>
+    <label class="switch" title="Visible sur le site mais pas commandable en ligne (vendu au shop)"><input type="checkbox" name="instore_only" ${chk(c.instore_only)}><span class="small">En boutique uniquement</span></label>
     <input class="input" name="legal_notice" value="${c.legal_notice || ''}" aria-label="Mention légale" placeholder="Mention légale (facultatif)" style="flex:1 1 100%">
     <button class="btn btn-ghost btn-sm">Enregistrer</button>
     <button class="btn btn-quiet btn-sm" formaction="/admin/categories/${c.id}/supprimer" aria-label="Supprimer ${c.name}" data-confirm-click="Supprimer la catégorie « ${c.name} » ?">${icon('trash')}</button>

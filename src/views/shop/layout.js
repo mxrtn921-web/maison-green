@@ -74,7 +74,7 @@ ${flashBox(ctx.flash)}
   <div class="wrap">
     <div class="footer-bottom">
       <span>© ${new Date().getFullYear()} Maison Green · Rouen</span>
-      <span>Paiement sécurisé par carte (Stripe) · Vente d'alcool et de CBD réservée aux majeurs</span>
+      <span>Paiement sécurisé par carte · Vente d'alcool réservée aux majeurs · CBD en boutique uniquement</span>
     </div>
   </div>
 </footer>

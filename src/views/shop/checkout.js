@@ -1,7 +1,7 @@
 import { html, raw, money } from '../../lib/html.js';
 import { icon } from '../ui.js';
 import { shopLayout } from './layout.js';
-import { stripeEnabled } from '../../config.js';
+import { paymentsEnabled } from '../../config.js';
 
 const json = (v) => raw(JSON.stringify(v).replace(/</g, '\\u003c'));
 
@@ -77,7 +77,7 @@ export function checkoutPage(ctx, { days, zones, addresses, state, welcomeDelive
           <p class="error-text mt-8" data-err="tip_cents" hidden></p>
         </div>
         <div class="pay-options" role="radiogroup" aria-label="Mode de paiement">
-          <div class="pay"><input type="radio" name="payment_method" id="pm-card" value="card" checked><label for="pm-card"><span class="t">Carte bancaire</span><span class="brands"><span>CB</span><span>VISA</span><span>MC</span></span><span class="d">Paiement sécurisé sur la page Stripe. Vos données bancaires ne sont jamais stockées par Maison Green.${stripeEnabled() ? '' : ' (Mode démo : aucun débit réel)'}</span></label></div>
+          <div class="pay"><input type="radio" name="payment_method" id="pm-card" value="card" checked><label for="pm-card"><span class="t">Carte bancaire</span><span class="brands"><span>CB</span><span>VISA</span><span>MC</span></span><span class="d">Paiement sécurisé sur la page de notre prestataire de paiement. Vos données bancaires ne sont jamais stockées par Maison Green.${paymentsEnabled() ? '' : ' (Mode démo : aucun débit réel)'}</span></label></div>
         </div>
         <div class="hp" aria-hidden="true"><label for="hp-website">Laissez ce champ vide</label><input id="hp-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
         <label class="check mt-24"><input type="checkbox" name="accept_terms" required> <span>J'accepte les <a class="link" href="/cgv" target="_blank">conditions générales de vente</a> et la <a class="link" href="/confidentialite" target="_blank">politique de confidentialité</a>.</span></label>
@@ -111,7 +111,7 @@ export function checkoutPage(ctx, { days, zones, addresses, state, welcomeDelive
 
 export function demoPaymentPage(ctx, { order }) {
   const body = html`<div class="wrap wrap-narrow" style="padding:56px var(--gutter) 96px">
-    <div class="notice notice-warn">${icon('info')}<span><strong>Mode démo.</strong> Stripe n'est pas encore configuré (clé <code>STRIPE_SECRET_KEY</code> absente). Aucune carte n'est demandée ni débitée : choisissez l'issue du paiement pour tester le parcours.</span></div>
+    <div class="notice notice-warn">${icon('info')}<span><strong>Mode démo.</strong> Aucun prestataire de paiement n'est configuré (clé <code>MOLLIE_API_KEY</code> absente). Aucune carte n'est demandée ni débitée : choisissez l'issue du paiement pour tester le parcours.</span></div>
     <div class="panel mt-24"><div class="panel-body stack" style="--s:14px">
       <h1 class="h2">Paiement de la commande ${order.number}</h1>
       <p class="muted">Montant : <strong style="color:var(--ink)" class="price">${money(order.total_cents)}</strong></p>

@@ -26,8 +26,9 @@ export const categories = ({ withCounts = false, includeInactive = false } = {})
   all(`SELECT c.*${withCounts ? `, (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id AND p.is_active = 1 AND p.deleted_at IS NULL) AS product_count` : ''}
        FROM categories c ${includeInactive ? '' : 'WHERE c.is_active = 1'} ORDER BY c.position, c.name`);
 
-const BASE = `SELECT p.*, c.name AS category_name, c.slug AS category_slug, c.tone AS tone, c.age_restricted AS age_restricted, c.legal_notice AS legal_notice
-              FROM products p LEFT JOIN categories c ON c.id = p.category_id`;
+const BASE = `SELECT p.*, c.name AS category_name, c.slug AS category_slug, c.tone AS tone, c.age_restricted AS age_restricted, c.legal_notice AS legal_notice,
+              (COALESCE(c.instore_only, 0) OR COALESCE(pc.instore_only, 0)) AS instore_only
+              FROM products p LEFT JOIN categories c ON c.id = p.category_id LEFT JOIN categories pc ON pc.id = c.parent_id`;
 
 /**
  * Rayon CBD : d'abord les résines, puis les fleurs, puis les fleurs à infuser, et en bas les accessoires
@@ -101,6 +102,7 @@ export function quoteCart(items) {
   for (const [id, wanted] of seen) {
     const p = productById(id);
     if (!p || !p.is_active) { issues.push({ id, type: 'unavailable', message: 'Un produit de votre panier n’est plus disponible et a été retiré.' }); continue; }
+    if (p.instore_only) { issues.push({ id, type: 'instore', message: `${p.name} est vendu en boutique uniquement et a été retiré du panier.` }); continue; }
     if (p.stock <= 0) { issues.push({ id, type: 'out_of_stock', message: `${p.name} est en rupture de stock.` }); continue; }
     const max = Math.min(p.stock, p.max_per_order);
     const qty = Math.min(wanted, max);

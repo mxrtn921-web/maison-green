@@ -89,7 +89,12 @@ function starsColumn() {
   }
 }
 
-const MIGRATIONS = [['categories_v2', categoriesV2], ['delivery_slots_18_02', deliverySlots18to2], ['rayons_parents_v1', rayonsParents], ['cbd_stars_v1', starsColumn]];
+// Paiement en ligne : le CBD n'est plus vendu en ligne, il reste visible avec la mention « En boutique uniquement ».
+function cbdInStore() {
+  run("UPDATE categories SET instore_only = 1 WHERE parent_id IS NULL AND (lower(slug) LIKE '%cbd%' OR lower(name) LIKE '%cbd%')");
+}
+
+const MIGRATIONS = [['categories_v2', categoriesV2], ['delivery_slots_18_02', deliverySlots18to2], ['rayons_parents_v1', rayonsParents], ['cbd_stars_v1', starsColumn], ['cbd_instore_v1', cbdInStore]];
 
 export function runMigrations() {
   const done = new Set(getSetting('migrations', []));
