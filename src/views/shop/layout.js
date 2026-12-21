@@ -17,8 +17,20 @@ export function shopLayout(ctx, { title, description, body, active = '', state =
       : html`<div class="status-strip closed"><div class="wrap">${icon('clock')}<span>${state.message}</span></div></div>`)
     : html`<div class="status-strip closed"><div class="wrap">${icon('info')}<span>${state.message}</span></div></div>`) : '';
 
+  // Commandes suspendues depuis l'admin : une fenêtre d'information s'affiche (une fois par visite).
+  const pausePopup = getSetting('orders_paused', false) ? html`<div class="pause-pop" data-pause-pop hidden>
+  <div class="pause-pop-card" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <span class="pause-pop-badge">${icon('clock')}</span>
+    <h2 id="pause-title">Commandes en ligne en pause</h2>
+    <p>${getSetting('pause_message', 'Les commandes sont momentanément suspendues. Revenez très vite.')}</p>
+    <p class="pause-pop-small">Le shop reste ouvert : passe nous voir au magasin en attendant.</p>
+    <button class="btn btn-primary btn-lg" type="button" data-pause-close>J'ai compris</button>
+  </div>
+</div>` : '';
+
   const bodyHtml = html`
 <a class="skip" href="#contenu">Aller au contenu</a>
+${pausePopup}
 ${strip}
 <header class="site-header" data-header>
   <div class="wrap">
@@ -88,6 +100,7 @@ ${hideCartBar ? '' : html`<div class="cart-bar" data-cart-bar><button type="butt
   const head = html`<link rel="preload" href="/fonts/Anton-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/street.css?v=${ASSET_V}">
 <script src="/js/street.js?v=${ASSET_V}" defer></script>
-<script src="/js/age-gate.js?v=${ASSET_V}" defer></script>`;
+<script src="/js/age-gate.js?v=${ASSET_V}" defer></script>
+<script src="/js/pause-popup.js?v=${ASSET_V}" defer></script>`;
   return doc({ title, description, body: bodyHtml, robots, bodyClass: 'street', head });
 }

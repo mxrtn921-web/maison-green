@@ -303,3 +303,15 @@ html.age-locked, html.age-locked body { overflow: hidden; }
 .instore-tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;line-height:1.2;padding:8px 12px;border-radius:999px;background:rgba(0,0,0,.06);color:inherit;white-space:nowrap}
 .instore-tag svg{width:14px;height:14px;flex:none}
 .instore-tag.big{font-size:15px;padding:12px 18px}
+
+/* Fenêtre « commandes en ligne en pause » */
+.pause-pop{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:20px;background:rgba(10,30,20,.55);backdrop-filter:blur(6px)}
+.pause-pop[hidden]{display:none}
+.pause-pop-card{max-width:420px;width:100%;background:var(--cream,#fbf7e3);color:var(--forest,#064a30);border-radius:28px;padding:32px 28px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.pause-pop-badge{display:inline-grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--forest,#064a30);color:var(--cream,#fbf7e3);margin-bottom:14px}
+.pause-pop-badge svg{width:26px;height:26px}
+.pause-pop-card h2{font-family:Anton,Impact,sans-serif;text-transform:uppercase;font-size:30px;line-height:1.05;margin:0 0 12px}
+.pause-pop-card p{font-size:16px;line-height:1.5;margin:0 0 10px}
+.pause-pop-small{font-size:13px!important;opacity:.75;margin-bottom:20px!important}
+.pause-pop-card .btn{width:100%}
+html.pause-locked{overflow:hidden}
