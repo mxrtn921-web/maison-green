@@ -89,7 +89,7 @@ export function productCard(p) {
     </a>
     <div class="product-body">
       <a class="product-name" href="/produit/${p.slug}">${p.name}${stars(p)}</a>
-      <span class="product-unit">${p.unit}</span>
+      <span class="product-unit">${[p.unit, p.thc ? `THC ${p.thc}` : '', p.nicotine || '', p.contenance && p.contenance !== p.unit ? p.contenance : ''].filter(Boolean).join(' · ')}</span>
       <div class="product-foot">
         <span class="product-price price">${money(p.price_cents)}</span>
         ${soldOut ? '' : addControl(p)}

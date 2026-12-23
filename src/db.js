@@ -17,7 +17,9 @@ for (const [table, col, def] of [['push_subscriptions', 'p256dh', "TEXT NOT NULL
   ['categories', 'age_restricted', 'INTEGER NOT NULL DEFAULT 0'], ['categories', 'legal_notice', "TEXT NOT NULL DEFAULT ''"],
   ['orders', 'age_check', 'INTEGER NOT NULL DEFAULT 0'], ['orders', 'tip_cents', 'INTEGER NOT NULL DEFAULT 0'],
   ['orders', 'signup_free_delivery', 'INTEGER NOT NULL DEFAULT 0'], ['users', 'welcome_delivery_eligible', 'INTEGER NOT NULL DEFAULT 0'],
-  ['users', 'welcome_delivery_order_id', 'INTEGER'], ['categories', 'parent_id', 'INTEGER'], ['products', 'stars', 'INTEGER NOT NULL DEFAULT 0'], ['categories', 'instore_only', 'INTEGER NOT NULL DEFAULT 0']]) {
+  ['users', 'welcome_delivery_order_id', 'INTEGER'], ['categories', 'parent_id', 'INTEGER'], ['products', 'stars', 'INTEGER NOT NULL DEFAULT 0'], ['categories', 'instore_only', 'INTEGER NOT NULL DEFAULT 0'],
+  ['products', 'thc', "TEXT NOT NULL DEFAULT ''"], ['products', 'nicotine', "TEXT NOT NULL DEFAULT ''"],
+  ['products', 'contenance', "TEXT NOT NULL DEFAULT ''"], ['products', 'ingredients', "TEXT NOT NULL DEFAULT ''"]]) {
   if (!hasColumn(table, col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
 }
 // Paiements Mollie / Stancer : la contrainte CHECK de « payments.provider » est élargie (SQLite impose de recréer la table).

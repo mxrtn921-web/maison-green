@@ -279,7 +279,9 @@ const productSchema = {
   stock: v.int({ label: 'Le stock', max: 99999 }), max_per_order: v.int({ label: 'Le maximum', min: 1, max: 999 }),
   category_id: v.int({ label: 'La catégorie', min: 1 }), origin: v.text({ required: false, max: 80 }),
   description: v.longText({ label: 'La description', max: 1500 }), is_active: v.bool(), is_featured: v.bool(), stars: v.bool(),
+  thc: v.text({ required: false, max: 40 }), nicotine: v.text({ required: false, max: 40 }), contenance: v.text({ required: false, max: 40 }), ingredients: v.text({ required: false, max: 300 }),
 };
+const saveSpecs = (id, d) => run('UPDATE products SET thc = ?, nicotine = ?, contenance = ?, ingredients = ? WHERE id = ?', d.thc || '', d.nicotine || '', d.contenance || '', d.ingredients || '', id);
 
 /** Enregistre une photo après vérification de son vrai format (signature binaire), jamais sur la seule extension. */
 function saveImage(file) {
@@ -334,6 +336,7 @@ post('/admin/produits/nouveau', (ctx) => {
   const r = run(`INSERT INTO products (category_id, name, slug, description, origin, price_cents, unit, stock, max_per_order, image_url, is_active, is_featured, stars)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, data.category_id, data.name, uniqueSlug(data.name), data.description, data.origin, data.price, data.unit,
     data.stock, data.max_per_order, image, data.is_active ? 1 : 0, data.is_featured ? 1 : 0, data.stars ? 1 : 0);
+  saveSpecs(Number(r.lastInsertRowid), data);
   setFlash(ctx.res, 'success', `« ${data.name} » est en ligne.`);
   redirect(ctx.res, `/admin/produits/${r.lastInsertRowid}`);
 });
@@ -360,6 +363,7 @@ post('/admin/produits/:id', async (ctx) => {
   run(`UPDATE products SET category_id = ?, name = ?, slug = ?, description = ?, origin = ?, price_cents = ?, unit = ?, stock = ?, max_per_order = ?, image_url = ?,
        is_active = ?, is_featured = ?, stars = ?, updated_at = ? WHERE id = ?`, data.category_id, data.name, p.name === data.name ? p.slug : uniqueSlug(data.name, p.id),
   data.description, data.origin, data.price, data.unit, data.stock, data.max_per_order, image, data.is_active ? 1 : 0, data.is_featured ? 1 : 0, data.stars ? 1 : 0, nowIso(), p.id);
+  saveSpecs(p.id, data);
   setFlash(ctx.res, 'success', 'Produit enregistré.');
   redirect(ctx.res, `/admin/produits/${p.id}`);
 });

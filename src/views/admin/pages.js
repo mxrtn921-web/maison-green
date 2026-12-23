@@ -342,6 +342,13 @@ export function productFormPage(ctx, { product = {}, categories, errors = {}, is
           <div class="${fcls(errors, 'category_id')}"><label for="cat">Catégorie</label><select class="select" id="cat" name="category_id">${categories.map((c) => html`<option value="${c.id}" ${sel(c.id, p.category_id)}>${c.name}</option>`)}</select>${fieldErr(errors, 'category_id')}</div>
           <div class="field"><label for="origin">Origine <span class="muted" style="font-weight:400">(facultatif)</span></label><input class="input" id="origin" name="origin" value="${p.origin || ''}" placeholder="Normandie"></div>
         </div>
+        <p class="small muted" style="margin:4px 0 8px">Fiche réglementaire (affichée sur la fiche produit) — CBD : taux de THC · Vape / e-liquide : nicotine, contenance, ingrédients.</p>
+        <div class="grid-2">
+          <div class="field"><label for="thc">Taux de THC <span class="muted" style="font-weight:400">(CBD)</span></label><input class="input" id="thc" name="thc" value="${p.thc || ''}" placeholder="0,14 %"></div>
+          <div class="field"><label for="nic">Nicotine <span class="muted" style="font-weight:400">(vape)</span></label><input class="input" id="nic" name="nicotine" value="${p.nicotine || ''}" placeholder="20 mg/ml"></div>
+          <div class="field"><label for="cont">Contenance <span class="muted" style="font-weight:400">(vape)</span></label><input class="input" id="cont" name="contenance" value="${p.contenance || ''}" placeholder="10 ml"></div>
+          <div class="field"><label for="ingr">Ingrédients <span class="muted" style="font-weight:400">(vape)</span></label><input class="input" id="ingr" name="ingredients" value="${p.ingredients || ''}" placeholder="Propylène glycol, glycérine végétale, arômes, nicotine"></div>
+        </div>
         <div class="${fcls(errors, 'description')}"><label for="desc">Description</label><textarea class="textarea" id="desc" name="description" rows="4">${p.description || ''}</textarea>${fieldErr(errors, 'description')}</div>
         <div class="row wrap-row" style="gap:28px">
           <label class="switch"><input type="checkbox" name="is_active" ${chk(p.is_active ?? 1)}> Disponible à la vente</label>

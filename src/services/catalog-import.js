@@ -3,7 +3,7 @@
 import { one, all, run, tx, nowIso } from '../db.js';
 import { v, slugify } from '../lib/validate.js';
 
-export const COLUMNS = ['nom', 'rayon', 'prix', 'format', 'stock', 'origine', 'description', 'vedette', 'en_ligne', 'max_par_commande', 'ancien_nom', 'etoiles'];
+export const COLUMNS = ['nom', 'rayon', 'prix', 'format', 'stock', 'origine', 'description', 'vedette', 'en_ligne', 'max_par_commande', 'ancien_nom', 'etoiles', 'thc', 'nicotine', 'contenance', 'ingredients'];
 const REQUIRED = ['nom', 'rayon', 'prix'];
 const TONES = ['sage', 'sky', 'sand', 'blush', 'butter', 'stone'];
 
@@ -21,6 +21,10 @@ const ALIASES = {
   max_par_commande: ['max par commande', 'max_par_commande', 'maximum', 'max'],
   ancien_nom: ['ancien nom', 'ancien_nom', 'nom actuel', 'nom existant'],
   etoiles: ['etoiles', 'stars', '3 etoiles'],
+  thc: ['thc', 'taux de thc', 'thc %'],
+  nicotine: ['nicotine', 'taux de nicotine'],
+  contenance: ['contenance', 'contenance ml', 'contenance (ml)', 'volume', 'capacite'],
+  ingredients: ['ingredients', 'composition'],
 };
 const norm = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[_\s]+/g, ' ').trim();
 
@@ -89,10 +93,20 @@ export function analyse(buf) {
       stock: stockValue === null && oldName ? null : stockValue ?? 0,
       max_per_order: maxPer === null && oldName ? null : maxPer ?? 20,
       origin: !originValue && oldName ? null : originValue, description: !descriptionValue && oldName ? null : descriptionValue,
-      is_featured: yes(get('vedette'), oldName ? null : false), is_active: yes(get('en_ligne'), oldName ? null : true), stars: yes(get('etoiles'), oldName ? null : false) });
+      is_featured: yes(get('vedette'), oldName ? null : false), is_active: yes(get('en_ligne'), oldName ? null : true), stars: yes(get('etoiles'), oldName ? null : false),
+      specs: { thc: get('thc').slice(0, 40), nicotine: get('nicotine').slice(0, 40), contenance: get('contenance').slice(0, 40), ingredients: get('ingredients').slice(0, 300) } });
   });
   if (!products.length && !errors.length) errors.push('Aucun produit trouvé sous la ligne de titres.');
   return { products, errors, warnings };
+}
+
+/** Fiche réglementaire : une colonne vide garde la valeur actuelle ; « - » l'efface. */
+function saveSpecs(id, specs = {}) {
+  for (const k of ['thc', 'nicotine', 'contenance', 'ingredients']) {
+    const val = specs[k];
+    if (!val) continue;
+    run(`UPDATE products SET ${k} = ? WHERE id = ?`, val === '-' ? '' : val, id);
+  }
 }
 
 function uniqueSlug(name, exceptId = 0) {
@@ -140,11 +154,13 @@ export function apply(products, { mode = 'maj' } = {}) {
         p.stock ?? found.stock, p.max_per_order ?? found.max_per_order, p.is_active === null ? found.is_active : (p.is_active ? 1 : 0),
         p.is_featured === null ? found.is_featured : (p.is_featured ? 1 : 0), p.stars === null ? found.stars : (p.stars ? 1 : 0), nowIso(), found.id);
         kept.add(found.id); stats.updated++;
+        saveSpecs(found.id, p.specs);
       } else {
         const r = run(`INSERT INTO products (category_id, name, slug, description, origin, price_cents, unit, stock, max_per_order, is_active, is_featured, stars)
                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, cid, p.name, uniqueSlug(p.name), p.description ?? '', p.origin ?? '', p.price, p.unit,
         p.stock ?? 0, p.max_per_order ?? 20, p.is_active === null ? 1 : (p.is_active ? 1 : 0), p.is_featured === null ? 0 : (p.is_featured ? 1 : 0), p.stars ? 1 : 0);
         kept.add(Number(r.lastInsertRowid)); stats.created++;
+        saveSpecs(Number(r.lastInsertRowid), p.specs);
       }
     }
     if (mode === 'remplacer') {
@@ -169,6 +185,6 @@ export function toCsv({ empty = false } = {}) {
       ['Camembert de Normandie AOP', 'Produits frais', '4,20', '250 g', '24', "Pays d'Auge", '', 'non', 'oui', '']]
     : all(`SELECT p.*, c.name AS category_name FROM products p LEFT JOIN categories c ON c.id = p.category_id
            WHERE p.deleted_at IS NULL ORDER BY c.position, c.name, p.name`).map((p) => [p.name, p.category_name || '', (p.price_cents / 100).toFixed(2).replace('.', ','),
-      p.unit, p.stock, p.origin, p.description, p.is_featured ? 'oui' : 'non', p.is_active ? 'oui' : 'non', p.max_per_order]);
+      p.unit, p.stock, p.origin, p.description, p.is_featured ? 'oui' : 'non', p.is_active ? 'oui' : 'non', p.max_per_order, '', p.stars ? 'oui' : 'non', p.thc, p.nicotine, p.contenance, p.ingredients]);
   return '\ufeff' + [head, ...rows.map((r) => r.map(cell).join(';'))].join('\r\n') + '\r\n';
 }

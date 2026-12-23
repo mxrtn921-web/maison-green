@@ -77,6 +77,10 @@ export function productPage(ctx, { product: p, related, state, variants = [] }) 
       <dl class="facts">
         ${p.origin ? html`<div><dt>Origine</dt><dd>${p.origin}</dd></div>` : ''}
         <div><dt>Format</dt><dd>${p.unit}</dd></div>
+        ${p.thc ? html`<div><dt>Taux de THC</dt><dd>${p.thc}</dd></div>` : ''}
+        ${p.nicotine ? html`<div><dt>Nicotine</dt><dd>${p.nicotine}</dd></div>` : ''}
+        ${p.contenance ? html`<div><dt>Contenance</dt><dd>${p.contenance}</dd></div>` : ''}
+        ${p.ingredients ? html`<div><dt>Ingrédients</dt><dd>${p.ingredients}</dd></div>` : ''}
         <div><dt>Rayon</dt><dd>${p.category_name}</dd></div>
         <div><dt>Livraison</dt><dd>${state.accepting ? `Dès ${state.nextSlot.dayLabel.toLowerCase()}, ${state.nextSlot.label}` : 'Commandes fermées'}</dd></div>
       </dl>
