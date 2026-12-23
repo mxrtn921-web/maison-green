@@ -315,3 +315,5 @@ html.age-locked, html.age-locked body { overflow: hidden; }
 .pause-pop-small{font-size:13px!important;opacity:.75;margin-bottom:20px!important}
 .pause-pop-card .btn{width:100%}
 html.pause-locked{overflow:hidden}
+
+.footer-alcohol{margin:10px 0 0;font-size:13px;font-weight:600;text-align:center;opacity:.9}
