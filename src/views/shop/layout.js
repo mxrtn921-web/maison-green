@@ -88,7 +88,7 @@ ${flashBox(ctx.flash)}
       <span>© ${new Date().getFullYear()} Maison Green · Rouen</span>
       <span>Paiement sécurisé par carte · Vente d'alcool, de CBD et de produits du vapotage réservée aux majeurs</span>
     </div>
-    <p class="footer-alcohol">L'abus d'alcool est dangereux pour la santé, à consommer avec modération.</p>
+    <p class="footer-alcohol">Vente interdite aux mineurs. L'abus d'alcool est dangereux pour la santé, à consommer avec modération.</p>
   </div>
 </footer>
 ${hideCartBar ? '' : html`<div class="cart-bar" data-cart-bar><button type="button" data-open-cart><span data-cart-bar-label>Voir le panier</span><span class="pill" data-cart-bar-total>0,00 €</span></button></div>`}
