@@ -31,6 +31,7 @@ export function shopLayout(ctx, { title, description, body, active = '', state =
   const bodyHtml = html`
 <a class="skip" href="#contenu">Aller au contenu</a>
 ${pausePopup}
+<div class="legal-bar" role="note"><strong>L'abus d'alcool est dangereux pour la santé, à consommer avec modération.</strong> <span>Vente d'alcool interdite aux mineurs de moins de 18 ans.</span></div>
 ${strip}
 <header class="site-header" data-header>
   <div class="wrap">
@@ -46,7 +47,7 @@ ${strip}
   </div>
 </header>
 ${flashBox(ctx.flash)}
-<main id="contenu"${ageGate ? raw(' data-age-gate') : ''}>${body}</main>
+<main id="contenu" data-age-gate>${body}</main>
 <footer class="site-footer">
   <div class="wrap">
     <div class="sg-foot-top">
