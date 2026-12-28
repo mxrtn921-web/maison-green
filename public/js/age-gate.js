@@ -41,7 +41,7 @@
           <button class="btn btn-primary btn-lg" type="submit">Valider</button>
         </form>
         <a class="age-gate-out" href="/">J’ai moins de 18 ans</a>
-        <p class="age-gate-legal">Vente interdite aux mineurs. Une pièce d’identité est demandée à la livraison.</p>
+        <p class="age-gate-legal"><strong>L’abus d’alcool est dangereux pour la santé, à consommer avec modération.</strong><br>Vente interdite aux mineurs. Une pièce d’identité est demandée à la livraison.</p>
       </div>`;
     document.body.appendChild(wrap);
     document.documentElement.classList.add('age-locked');
